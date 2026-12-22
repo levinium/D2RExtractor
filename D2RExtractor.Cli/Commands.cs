@@ -115,7 +115,7 @@ internal static class Commands
             Console.WriteLine($"    next action : {planned.ToString().ToLowerInvariant()}");
         }
 
-        foreach (string warning in DiskSpaceWarnings(install, prefs))
+        foreach (string warning in DiskSpace.Warnings(install, prefs))
             Console.WriteLine($"  warning       : {warning}");
 
         return 0;
@@ -130,7 +130,7 @@ internal static class Commands
 
         var prefs = Preferences(cli);
 
-        foreach (string warning in DiskSpaceWarnings(install, prefs))
+        foreach (string warning in DiskSpace.Warnings(install, prefs))
         {
             Console.WriteLine(warning);
             if (!Confirm(cli, "Continue anyway?")) return 1;
@@ -207,42 +207,6 @@ internal static class Commands
         Console.WriteLine($"Update complete: {summary.FilesWritten:N0} written " +
                           $"({ConsoleProgress.Bytes(summary.BytesWritten)}), " +
                           $"{summary.FilesRemoved:N0} removed, {summary.FilesUnchanged:N0} unchanged.");
-    }
-
-    /// <summary>
-    /// Checks free space where the files will be written: each active destination, not the game
-    /// folder. Destinations on one filesystem share its free space, so their requirements are
-    /// summed per filesystem, as the GUI does per drive.
-    /// </summary>
-    private static IEnumerable<string> DiskSpaceWarnings(D2RInstallation install, AppPreferences prefs)
-    {
-        long perDestination = (prefs.ExtractInternationalFiles ? 50L : 48L) * 1024 * 1024 * 1024;
-
-        return install.ActiveTargets
-            .GroupBy(t => VolumeKey(t.FolderPath))
-            .Select(g => CascExtractorService.CheckDiskSpace(g.First().FolderPath, perDestination * g.Count()))
-            .OfType<string>();
-    }
-
-    /// <summary>
-    /// Identifies the filesystem holding a path. On Unix, DriveInfo built from a path keeps that
-    /// path as its name and exposes no device id, so two paths that report the same total and
-    /// free bytes are treated as one filesystem.
-    /// </summary>
-    private static string VolumeKey(string path)
-    {
-        try
-        {
-            var volume = CascExtractorService.FindVolume(path);
-            if (volume == null) return path;
-            return OperatingSystem.IsWindows()
-                ? volume.Name.ToUpperInvariant()
-                : $"{volume.TotalSize}:{volume.AvailableFreeSpace}";
-        }
-        catch
-        {
-            return path;
-        }
     }
 
     public static int Undo(CommandLine cli, CancellationToken ct)

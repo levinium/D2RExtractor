@@ -10,7 +10,7 @@ namespace D2RExtractor.Models;
 
 /// <summary>
 /// Represents a single D2R installation folder managed by the extractor.
-/// Implements INotifyPropertyChanged so WPF bindings update automatically.
+/// Implements INotifyPropertyChanged so the window's bindings update automatically.
 /// </summary>
 public class D2RInstallation : INotifyPropertyChanged
 {

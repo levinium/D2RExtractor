@@ -29,3 +29,6 @@ packages/
 # The native CascLib.dll is intentionally tracked (see D2RExtractor/Tools/) —
 # the build copies it next to the executable and it is required to build.
 !D2RExtractor/Tools/CascLib.dll
+
+# Built by the release workflow, from CascLib's own source
+D2RExtractor/Tools/libcasc.so

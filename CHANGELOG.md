@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0
+
+- **The app now runs on Linux as well as Windows.** It was rebuilt so both systems get the same app with the same features, and it replaces the Windows-only one. Thanks to plrdev, who split out the shared engine, made it work on Linux and wrote a command-line version.
+- **Linux support is new.** Extracting a Steam installation has been confirmed on a Steam Deck. Battle.net installations under Wine have been tested far less, so please report anything that does not work.
+- **Your installations, destinations and settings carry over**, and nothing needs extracting again. Version 1.1.8 updates to this one by itself.
+- **Self-updating works on both systems**, and downloads only the parts that changed when it can.
+- There is now an installer for Windows. The zip is still there if you would rather unzip it anywhere you like.
+- Closing the app during an extraction now stops the work cleanly before exiting, so it can be resumed later.
+- Pressing Enter no longer confirms a question that deletes files.
+
 ## 1.1.8
 
 - **Each installation can now extract to somewhere other than the game folder, or to several places at once.** The folder icon on each row opens **Destinations**. By default there is one, the game folder, and everything behaves exactly as it always has — the feature costs nothing to ignore. Add another and every Extract and Update writes to all of them, one after the other, which is what makes a mods folder or a separate copy for manual patching practical.

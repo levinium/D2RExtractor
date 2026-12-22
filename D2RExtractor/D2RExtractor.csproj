@@ -1,88 +1,76 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- The app, for Windows and Linux. Everything that is not a window lives in D2RExtractor.Core. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>D2RExtractor</AssemblyName>
     <RootNamespace>D2RExtractor</RootNamespace>
-    <Version>1.1.8</Version>
-    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <Version>2.0.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-  </ItemGroup>
-
-  <!--
-    Where the app's "Support D2R File Extractor" button sends people.
-
-    This repository is meant to be published. A funding handle is not a secret —
-    it exists to be given out — but it identifies a person, and a fork built
-    from source must not quietly solicit donations to whoever wrote the code.
-    Left empty, as it is here, the app has no donate button at all: nothing to
-    strip out of a fork, and nothing to remember to remove.
-
-    Set it only when publishing a release:
-
-      .\publish.ps1 -SponsorUrl "https://github.com/sponsors/<user>"
-
-    An {amount} placeholder, if the destination understands one, turns the ask
-    into a picker; without it the ask is a single button. See SponsorLink.
-  -->
-  <PropertyGroup>
-    <SponsorUrl></SponsorUrl>
-  </PropertyGroup>
-
-  <ItemGroup Condition="'$(SponsorUrl)' != ''">
-    <AssemblyMetadata Include="SponsorUrl" Value="$(SponsorUrl)" />
-  </ItemGroup>
-
-  <!--
-    Where the app looks to see whether a newer release exists.
-
-    Unlike SponsorUrl this DOES have a default, because the two properties are
-    solving opposite problems. A donate link left in by accident asks strangers
-    for money on the author's behalf, so it defaults to off. An update feed left
-    out by accident is silent in the other direction: the app simply never
-    mentions a release again, and nobody reports a notification that did not
-    arrive. Defaulting it on is the failure that gets noticed.
-
-    A fork should point this at its own releases or blank it, which is a one
-    line change either way:
-
-      <UpdateFeedUrl></UpdateFeedUrl>
-  -->
-  <PropertyGroup>
-    <UpdateFeedUrl Condition="'$(UpdateFeedUrl)' == ''">https://api.github.com/repos/levinium/D2RExtractor/releases/latest</UpdateFeedUrl>
-    <UpdatePageUrl Condition="'$(UpdatePageUrl)' == ''">https://github.com/levinium/D2RExtractor/releases/latest</UpdatePageUrl>
-  </PropertyGroup>
-
-  <ItemGroup Condition="'$(UpdateFeedUrl)' != ''">
-    <AssemblyMetadata Include="UpdateFeedUrl" Value="$(UpdateFeedUrl)" />
-    <AssemblyMetadata Include="UpdatePageUrl" Value="$(UpdatePageUrl)" />
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.4" />
+    <PackageReference Include="FluentIcons.Avalonia" Version="2.1.344" />
+    <!-- Installers and self-updating. Keep in step with vpk in .config/dotnet-tools.json. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\D2RExtractor.Core\D2RExtractor.Core.csproj" />
+    <AvaloniaResource Include="Assets\**" />
+    <InternalsVisibleTo Include="D2RExtractor.Tests" />
   </ItemGroup>
 
+  <!--
+    SponsorUrl is empty here, so a build from a clean checkout or a fork has no donate button and
+    cannot ask on someone else's behalf. Releases set it: publish.ps1 -SponsorUrl. An {amount}
+    placeholder turns the ask into a picker; see SponsorLink.
+
+    The update addresses do have defaults, because an app that quietly stopped looking for updates
+    is a fault nobody reports. A fork should point them at its own releases or blank them.
+      UpdateFeedUrl      says which release is the latest, and what changed in it
+      UpdatePackagesUrl  where Velopack fetches it from: a GitHub repository, or a folder or web
+                         address holding packages, for trying an update out locally
+  -->
+  <PropertyGroup>
+    <SponsorUrl></SponsorUrl>
+    <UpdateFeedUrl Condition="'$(UpdateFeedUrl)' == ''">https://api.github.com/repos/levinium/D2RExtractor/releases/latest</UpdateFeedUrl>
+    <UpdatePageUrl Condition="'$(UpdatePageUrl)' == ''">https://github.com/levinium/D2RExtractor/releases/latest</UpdatePageUrl>
+    <UpdatePackagesUrl Condition="'$(UpdatePackagesUrl)' == ''">https://github.com/levinium/D2RExtractor</UpdatePackagesUrl>
+  </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Resources\app.ico" />
+    <AssemblyMetadata Condition="'$(SponsorUrl)' != ''" Include="SponsorUrl" Value="$(SponsorUrl)" />
+    <AssemblyMetadata Condition="'$(UpdateFeedUrl)' != ''" Include="UpdateFeedUrl" Value="$(UpdateFeedUrl)" />
+    <AssemblyMetadata Condition="'$(UpdatePageUrl)' != ''" Include="UpdatePageUrl" Value="$(UpdatePageUrl)" />
+    <AssemblyMetadata Condition="'$(UpdatePackagesUrl)' != ''" Include="UpdatePackagesUrl" Value="$(UpdatePackagesUrl)" />
   </ItemGroup>
 
-  <!-- Bundle the native CascLib.dll — Link flattens it to the output root next to the exe -->
-  <ItemGroup>
-    <Content Include="Tools\CascLib.dll" Condition="Exists('Tools\CascLib.dll')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>CascLib.dll</Link>
-    </Content>
+  <!--
+    The native CascLib, which Battle.net installs need. The Windows DLL goes into Windows builds
+    only: a build for a named platform by its runtime identifier, any other by the machine it
+    builds on.
+  -->
+  <PropertyGroup>
+    <ForWindows Condition="$(RuntimeIdentifier.StartsWith('win'))">true</ForWindows>
+    <ForWindows Condition="'$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT'">true</ForWindows>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ForWindows)' == 'true'">
+    <Content Include="Tools\CascLib.dll" Link="CascLib.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- On Linux the same library is libcasc.so, which the release workflow builds into Tools. -->
+  <ItemGroup Condition="'$(ForWindows)' != 'true' and Exists('Tools\libcasc.so')">
+    <Content Include="Tools\libcasc.so" Link="libcasc.so" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

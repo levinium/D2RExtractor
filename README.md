@@ -11,26 +11,32 @@ track of every file it wrote, and can undo the whole thing.
 
 [![Latest release](https://img.shields.io/github/v/release/levinium/D2RExtractor?label=download&color=C8A951)](https://github.com/levinium/D2RExtractor/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/levinium/D2RExtractor/total?color=C8A951)](https://github.com/levinium/D2RExtractor/releases)
-![Platform](https://img.shields.io/badge/platform-Windows%20x64-555)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-555)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A5-C8A951)](https://github.com/sponsors/levinium)
 
 ![D2R File Extractor](docs/screenshots/main-window.png)
 
 ## Download
 
-**[Download D2RExtractor-Compiled-Standalone_v1.1.8.zip](https://github.com/levinium/D2RExtractor/releases/download/D2RExtractor_v1.1.8/D2RExtractor-Compiled-Standalone_v1.1.8.zip)** (65 MB)
+**[Get the latest version](https://github.com/levinium/D2RExtractor/releases/latest)**
+and pick the file for your system:
 
-A `.sha256` is published beside it. The build is not code-signed, so that
-checksum is the one way to confirm you have the file the release workflow
-produced — its log is public and names the commit.
+| System | File | How to run it |
+| --- | --- | --- |
+| Windows | `D2RExtractor-win-x64-Setup.exe` | Installs it for you, with a Start menu entry. No admin prompt. |
+| Windows, no installer | `D2RExtractor-win-x64-Portable.zip` | Unzip it anywhere and run `D2RExtractor.exe`. |
+| Linux | `D2RExtractor-linux-x64.AppImage` | Mark it as executable and run it. |
 
-Unzip it anywhere and run `D2RExtractor.exe`. That is the whole installation.
-There is no setup step, no admin prompt and no registry entry, because the .NET
-runtime it needs is inside the folder. Delete the folder and it is gone. You
-need 64-bit Windows and nothing else.
+All of them need a 64-bit system and nothing else: the .NET runtime is inside.
+The other files on the release are what installed copies update themselves from.
 
-Windows SmartScreen will warn that the app is unsigned. Choose **More info**
-then **Run anyway**, or read the source and build it yourself.
+The builds are not code-signed, so Windows SmartScreen will warn. Choose **More
+info** then **Run anyway**, or read the source and build it yourself. The
+checksums are in `SHA256SUMS.txt`, and the log of the workflow that built the
+files is public and names the commit.
+
+**Coming from 1.1.8 or older?** Your copy updates itself as usual, and your
+installations and settings carry over. Nothing needs extracting again.
 
 Prefer to watch someone do it first? There is a
 **[YouTube installation and usage guide](https://youtu.be/dpQtSIhVfrc)**.
@@ -126,39 +132,29 @@ game which one you started from.
 
 ### It runs on Linux too
 
-There is no GUI on Linux — WPF only exists on Windows — so the front-end there is
-`d2rextractor`, a command-line tool sharing the same engine and the same
-`settings.json`. D2R under Proton or Wine is just a folder as far as the
-extractor is concerned; point it at the one inside the prefix.
+The same app, with the same features. D2R under Proton or Wine is just a folder
+as far as the extractor is concerned: add the one inside the prefix, which for
+Steam is usually `~/.local/share/Steam/steamapps/common/Diablo II Resurrected`.
+
+**Linux support is new.** Extracting a Steam installation has been confirmed on
+a Steam Deck. Battle.net installations under Wine have been tested far less, so
+please [open an issue](https://github.com/levinium/D2RExtractor/issues) if
+something does not work.
+
+There is also a command-line version, sharing the same engine and the same
+settings. It is not part of the download yet, so it has to be
+[built from source](#building-from-source):
 
 ```
-d2rextractor add "~/.local/share/Steam/steamapps/common/Diablo II Resurrected"
-d2rextractor extract
-d2rextractor update --verify        # after a game patch
+D2RExtractor.Cli add "~/.local/share/Steam/steamapps/common/Diablo II Resurrected"
+D2RExtractor.Cli extract
+D2RExtractor.Cli update --verify        # after a game patch
 ```
 
 `add` / `list` / `forget` manage installations, `status` / `extract` / `update` /
 `undo` do the work, and every operation runs over each enabled destination. A
 target is an index from `list` or a folder path, and can be left out when only
 one installation is configured.
-
-**Steam installs need nothing extra** — the static-container reader is plain
-managed code. **Battle.net installs need CascLib as `libcasc.so`** on the library
-path. No distribution packages it, so build it once:
-
-```
-git clone https://github.com/ladislav-zezula/CascLib.git
-cmake -S CascLib -B CascLib/build -DCMAKE_BUILD_TYPE=Release \
-      -DCASC_BUILD_SHARED_LIB=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-cmake --build CascLib/build -j"$(nproc)"
-sudo cmake --install CascLib/build && sudo ldconfig
-```
-
-`-DCMAKE_POLICY_VERSION_MINIMUM=3.5` is needed with CMake 4.x, which dropped
-support for the `cmake_minimum_required(VERSION 3.2)` CascLib still declares. If
-the library installs somewhere off the default linker path — `/usr/local/lib64`
-on Fedora, say — add that directory under `/etc/ld.so.conf.d/` and re-run
-`ldconfig`.
 
 ### You can choose where it extracts to
 
@@ -200,21 +196,19 @@ list would just be the manifest again.
 
 ![An update offered, with the release notes](docs/screenshots/update-available.png)
 
-When a newer version is published, an **Update to …** button appears at the top
-right. Press it and the app shows you what changed, then installs it: it
-downloads the release, checks it against the checksum GitHub recorded when it
-was uploaded, unpacks it, replaces itself and restarts.
+When a newer version is published, a gold button appears at the top right. Press
+it and the app shows you what changed. **Update now** then downloads it, checks
+it, swaps the files and restarts. When it can, it downloads only the parts that
+changed.
 
-A failed update costs nothing but the download. Your existing copy is set aside
-before anything is replaced and put back if the swap does not complete, and a
-download that does not match its checksum is discarded without touching
-anything. Updating is refused while an extraction is running, because swapping
-the app out partway through writing 45 GB would leave an extraction that no
-longer matches its own records.
+Nothing is replaced until the download is complete and checked. Updating is
+refused while an extraction is running, because swapping the app out partway
+through writing 45 GB would leave an extraction that no longer matches its own
+records.
 
 The check runs in the background at most once a day and never interrupts: it
 lights up the button and waits. Nothing is downloaded or installed until you
-press it. **Check for Updates** in the gear menu asks on demand, and the daily
+press it. **Check for updates** in the gear menu asks on demand, and the daily
 check can be turned off in Settings. It sends no identifier and nothing about
 your machine or your game folders — it is a plain request for a public file.
 
@@ -243,7 +237,7 @@ pruned, and anything you put in that tree yourself left untouched. Then take
 
 ## The Support button
 
-Release builds carry a **Support** button in the app, between the version number
+Release builds carry a small heart button in the app, between the version number
 and the gear; a build from a clean checkout does not. The destination is a build
 property, empty in this repository, and with nothing set the button does not
 render at all — so a fork ships no ask, and there is nothing to remember to
@@ -255,47 +249,51 @@ whoever wrote the code.
 
 ## Building from source
 
-Needs the .NET 8 SDK, and a copy of `CascLib.dll` placed in
-`D2RExtractor\Tools\` before building.
-
-```powershell
-dotnet build D2RExtractor.sln -c Release -p:Platform=x64
-dotnet test  D2RExtractor.sln -c Release -p:Platform=x64   # 130 tests
-```
-
-Output: `D2RExtractor\bin\x64\Release\net8.0-windows\D2RExtractor.exe`
-
-On Linux, build the solution filter rather than the solution — the WPF app
-targets `net8.0-windows` and cannot build there, which is expected:
+Needs the .NET 8 SDK, on Windows or Linux:
 
 ```
-dotnet build D2RExtractor.Linux.slnf -c Release
-dotnet test  D2RExtractor.Linux.slnf -c Release
+dotnet build D2RExtractor.sln -c Release
+dotnet test  D2RExtractor.sln -c Release
+dotnet run --project D2RExtractor -c Release
 ```
 
-Output: `D2RExtractor.Cli/bin/x64/Release/net8.0/D2RExtractor.Cli`
+On Linux, Battle.net installations also need CascLib, which no distribution
+packages. The AppImage carries it, but a build from source does not:
+
+```
+git clone https://github.com/ladislav-zezula/CascLib.git
+cmake -S CascLib -B CascLib/build -DCMAKE_BUILD_TYPE=Release \
+      -DCASC_BUILD_SHARED_LIB=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build CascLib/build -j"$(nproc)"
+cp -L CascLib/build/libcasc.so D2RExtractor/D2RExtractor/Tools/
+```
 
 The tests cover the parts that fail quietly rather than loudly: which files a
 destination considers its own and will therefore delete, whether two
-destinations overlap, how the manifest sidecars survive a crash mid-write, and
-whether a published version is newer than the one running. A version comparison
-that is too shy simply never mentions a release again, which nobody reports
-because there is nothing to see.
+destinations overlap, how the records survive a crash mid-write, whether a
+published version is newer than the one running, and that an existing extraction
+is only ever updated, never started over. They also open every window.
 
-To build the release zip — self-contained, single file, no .NET runtime needed
-on the target machine:
+To try the app without touching the installations you really use, set
+`D2REXTRACTOR_DATA` to an empty folder: it keeps its settings there instead. To
+check it against a real game, set `D2REXTRACTOR_GAME` to the installation folder
+and run the tests. That reads the game, writes a few hundred files to a
+temporary folder, and removes them again.
+
+To build the packages a release is made of (needs PowerShell 7):
 
 ```powershell
-.\publish.ps1
-.\publish.ps1 -SponsorUrl "https://github.com/sponsors/<user>?frequency=one-time&amount={amount}"
+./publish.ps1
+./publish.ps1 -Runtime linux-x64
+./publish.ps1 -SponsorUrl "https://github.com/sponsors/<user>?frequency=one-time&amount={amount}"
 ```
 
 `publish.ps1` runs the tests first and refuses to publish if any fail.
 
 Releases themselves are built by GitHub Actions, not on a developer's machine:
 pushing a `D2RExtractor_v*` tag checks that the tag matches `<Version>`, runs the
-tests, publishes the zip with a SHA-256 beside it, and opens a draft release to
-look over before anyone can download it.
+tests on both systems, builds and starts the packages, and opens a draft release
+to look over before anyone can download it.
 
 An `{amount}` placeholder turns the ask into a picker — $3 / $5 / $10 / $25 and
 Other, defaulting to $5 — with the chosen sum substituted into the link. Only
@@ -305,28 +303,19 @@ offering a choice the payment page never hears about is worse than not asking.
 ## How it is put together
 
 ```
-D2RExtractor\
-├── Models\
-│   ├── D2RInstallation.cs       Observable model for each managed installation
-│   ├── ExtractionTarget.cs      One destination, with its own manifest and state
-│   ├── ExtractionChange.cs      What a run added, replaced or removed
-│   └── ExtractionManifest.cs    Per-destination record of extracted files
-├── Services\
-│   ├── CascExtractorService.cs  Format detection + extract / update / undo logic
-│   ├── IExtractionBackend.cs    Backend abstraction (CascLib vs Steam native)
-│   ├── ManifestService.cs       JSON settings + manifest persistence
-│   ├── UpdateService.cs         Reads the releases feed
-│   ├── UpdateInstaller.cs       Downloads, verifies and swaps in a new version
-│   └── Steam\                   Native reader for the Steam static-container format
-│       ├── SteamBuildConfig.cs  Parses data\.build.config
-│       ├── StaticContainer.cs   EKey → data-file location + blob reads
-│       ├── Blte.cs              BLTE block decoder
-│       ├── Tvfs.cs              TVFS file-tree parser
-│       └── SteamStaticStorage.cs  Enumerate + extract entry point
-├── Native\
-│   └── CascLib.cs               P/Invoke declarations for CascLib.dll (Battle.net)
-└── Tools\
-    └── CascLib.dll              (place your copy here before building)
+D2RExtractor/            The app: windows, queues and self-updating (Avalonia)
+├── MainModel.cs         What the main window does, without the window
+├── Updater.cs           Installs a new version of the app (Velopack)
+├── Views/               The windows
+└── Tools/CascLib.dll    Native library for Battle.net installations
+D2RExtractor.Core/       The engine, shared by the app and the command line
+├── Models/              Installations, destinations, and what a run changed
+├── Services/            Extract / update / undo, records, update check
+│   └── Steam/           Native reader for the Steam static-container format
+└── Native/CascLib.cs    P/Invoke declarations for CascLib
+D2RExtractor.Cli/        The command-line version
+D2RExtractor.Tests/      Tests for all of it
+CascDiagnostic/          Prints what a game installation's storage looks like
 ```
 
 Both storage formats sit behind one `IExtractionBackend`, so there is a single
@@ -341,7 +330,8 @@ is the only reason extracting anywhere else was not possible before.
 
 ### Where the records live
 
-**Settings** are in `%AppData%\D2RExtractor\settings.json`, which also holds each
+**Settings** are in `%AppData%\D2RExtractor\settings.json` on Windows and
+`~/.config/D2RExtractor/settings.json` on Linux, which also holds each
 installation's list of destinations.
 
 **Manifests** live inside each destination, not centrally:
@@ -373,6 +363,9 @@ See [CHANGELOG.md](CHANGELOG.md).
 | Component | License | Used for |
 | --- | --- | --- |
 | [CascLib](https://github.com/ladislav-zezula/CascLib) | MIT | reading classic CASC storage (Battle.net) |
+| [Avalonia](https://avaloniaui.net) | MIT | the windows, on both systems |
+| [FluentIcons](https://github.com/davidxuang/FluentIcons) | MIT | icons |
+| [Velopack](https://velopack.io) | MIT | installer and self-updating |
 | Newtonsoft.Json | MIT | settings and manifest persistence |
 
 Diablo II: Resurrected is a trademark of Blizzard Entertainment. This is an

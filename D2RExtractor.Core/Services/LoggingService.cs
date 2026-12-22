@@ -11,10 +11,9 @@ namespace D2RExtractor.Services;
 /// </summary>
 public static class LoggingService
 {
-    private static readonly string LogDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "D2RExtractor");
+    private static string LogDir => AppPaths.DataDirectory;
 
-    public static readonly string LogPath = Path.Combine(LogDir, "session.log");
+    public static string LogPath => Path.Combine(LogDir, "session.log");
 
     /// <summary>
     /// Call once at application startup.

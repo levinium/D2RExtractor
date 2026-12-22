@@ -34,6 +34,9 @@ public sealed class UpdateService
     /// <summary>Where a person is sent to get the new version by hand.</summary>
     public static string? PageUrl { get; } = ReadMetadata("UpdatePageUrl");
 
+    /// <summary>Where the packages themselves come from. See the app's project file.</summary>
+    public static string? PackagesUrl { get; } = ReadMetadata("UpdatePackagesUrl");
+
     /// <summary>Whether this build can check at all.</summary>
     public static bool IsAvailable => !string.IsNullOrWhiteSpace(FeedUrl);
 
@@ -103,7 +106,6 @@ public sealed class UpdateService
                 tag,
                 Text(root, "html_url"),
                 Text(root, "body"),
-                FindAsset(root),
                 Flag(root, "draft"),
                 Flag(root, "prerelease"));
         }
@@ -113,39 +115,6 @@ public sealed class UpdateService
             // and it means exactly what a failed request means.
             return null;
         }
-    }
-
-    /// <summary>
-    /// The zip to install, if the release has one.
-    /// <para>
-    /// Matched on the extension rather than the exact name, which has already
-    /// changed once: releases up to 1.1.2 attached
-    /// "D2RExtractor-Compiled-Standalone.zip" and everything since carries the
-    /// version in the file name. Pinning the old name would have stopped the
-    /// updater dead at the first release that renamed it.
-    /// </para>
-    /// </summary>
-    private static ReleaseAsset? FindAsset(JsonElement root)
-    {
-        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
-            return null;
-
-        foreach (var asset in assets.EnumerateArray())
-        {
-            var name = Text(asset, "name");
-            var url = Text(asset, "browser_download_url");
-
-            if (name is null || url is null) continue;
-            if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-
-            var size = asset.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number
-                ? s.GetInt64()
-                : 0L;
-
-            return new ReleaseAsset(name, url, size, Text(asset, "digest"));
-        }
-
-        return null;
     }
 
     private static string? Text(JsonElement root, string name) =>

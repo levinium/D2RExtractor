@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        xmlns:core="using:D2RExtractor.Services"
+        x:Class="D2RExtractor.Views.ChangeLogWindow"
+        Title="Change log" Width="600" Height="500" MinWidth="400" MinHeight="300" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" Margin="18">
+    <TextBlock Classes="heading" Text="Change log"/>
+    <Border Grid.Row="1" Classes="panel">
+      <ScrollViewer Padding="16,12">
+        <ItemsControl x:Name="Entries">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="core:ChangeLogEntry">
+              <StackPanel Margin="0,0,0,16" Spacing="5">
+                <TextBlock Text="{Binding Version, StringFormat=v{0}}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <Grid ColumnDefinitions="16,*" Margin="0,2">
+                        <TextBlock Text="•" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" LineHeight="17"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+    <Button Grid.Row="2" Content="Close" MinWidth="88" HorizontalAlignment="Right" IsCancel="True" Click="Close_Click"/>
+  </Grid>
+</Window>

@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.UpdateWindow"
+        Title="Updates" Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22,18" Spacing="10">
+    <TextBlock x:Name="Heading" Classes="heading"/>
+    <TextBlock x:Name="Subheading" TextWrapping="Wrap"/>
+    <Border x:Name="NotesPanel" Classes="panel" MaxHeight="300">
+      <ScrollViewer Padding="12,10">
+        <SelectableTextBlock x:Name="Notes" TextWrapping="Wrap" LineHeight="18"/>
+      </ScrollViewer>
+    </Border>
+    <ProgressBar x:Name="Progress" IsVisible="False" Maximum="100" Height="7" Background="#3A3A3A"/>
+    <TextBlock x:Name="Message" IsVisible="False" TextWrapping="Wrap"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+      <Button x:Name="InstallButton" Classes="primary" Content="Update now" Click="Install_Click"/>
+      <Button x:Name="PageButton" Content="Open the download page" Click="Page_Click"/>
+      <Button x:Name="CloseButton" Content="Close" MinWidth="88" IsCancel="True" Click="Close_Click"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

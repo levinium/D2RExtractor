@@ -14,31 +14,17 @@ public enum UpdateOutcome
 }
 
 /// <summary>
-/// The downloadable file attached to a release.
-/// </summary>
-/// <param name="Name">The file name, e.g. "D2RExtractor-Compiled-Standalone_v1.1.7.zip".</param>
-/// <param name="Url">Where to fetch it from.</param>
-/// <param name="Size">Its length in bytes, for the progress bar and a cheap sanity check.</param>
-/// <param name="Digest">
-/// The checksum GitHub recorded when it was uploaded, as "sha256:hex". Null on
-/// older assets, which predate the field.
-/// </param>
-public sealed record ReleaseAsset(string Name, string Url, long Size, string? Digest);
-
-/// <summary>
 /// A published release, reduced to what the decision needs.
 /// </summary>
 /// <param name="Tag">The tag or release name, e.g. "D2RExtractor_v1.1.7".</param>
 /// <param name="Url">Where a person goes to get it by hand.</param>
 /// <param name="Notes">The release body, shown so nobody has to accept an unexplained update.</param>
-/// <param name="Asset">The zip to install, or null when the release has none.</param>
 /// <param name="IsDraft">Unpublished, and visible only to the people who wrote it.</param>
 /// <param name="IsPreRelease">Marked as not ready for general use.</param>
 public sealed record ReleaseInfo(
     string? Tag,
     string? Url,
     string? Notes = null,
-    ReleaseAsset? Asset = null,
     bool IsDraft = false,
     bool IsPreRelease = false);
 
@@ -47,17 +33,9 @@ public readonly record struct UpdateVerdict(
     UpdateOutcome Outcome,
     ReleaseVersion Version,
     string? Url,
-    string? Notes = null,
-    ReleaseAsset? Asset = null)
+    string? Notes = null)
 {
     public bool IsAvailable => Outcome == UpdateOutcome.Available;
-
-    /// <summary>
-    /// Whether this update can be installed by the app rather than by hand. A
-    /// release with no zip attached is still worth announcing — it just has to
-    /// send the person to the page.
-    /// </summary>
-    public bool CanInstall => IsAvailable && Asset is not null;
 }
 
 /// <summary>
@@ -112,7 +90,7 @@ public static class UpdateDecision
             return new UpdateVerdict(UpdateOutcome.Unknown, published, latest.Url, latest.Notes);
 
         return published.IsNewerThan(running)
-            ? new UpdateVerdict(UpdateOutcome.Available, published, latest.Url, latest.Notes, latest.Asset)
+            ? new UpdateVerdict(UpdateOutcome.Available, published, latest.Url, latest.Notes)
             : new UpdateVerdict(UpdateOutcome.UpToDate, published, latest.Url, latest.Notes);
     }
 }

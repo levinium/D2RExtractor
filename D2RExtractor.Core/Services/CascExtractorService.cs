@@ -944,6 +944,13 @@ public class CascExtractorService
     }
 
     /// <summary>
+    /// Whether this installation cannot be read because CascLib is missing. Steam's storage has a
+    /// built-in reader, so only a Battle.net installation needs the native library.
+    /// </summary>
+    public static bool IsMissingCascLib(string installPath) =>
+        !SteamStaticStorage.IsSteamStaticStorage(installPath) && !Native.CascLib.IsDllPresent();
+
+    /// <summary>
     /// Estimates the available free space on the drive containing <paramref name="folderPath"/>
     /// and warns if less than <paramref name="requiredBytes"/> are available.
     /// </summary>

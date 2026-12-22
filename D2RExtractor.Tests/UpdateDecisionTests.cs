@@ -15,21 +15,17 @@ namespace D2RExtractor.Tests;
 /// </summary>
 public class UpdateDecisionTests
 {
-    private static readonly ReleaseAsset Zip =
-        new("D2RExtractor-Compiled-Standalone_v1.1.9.zip", "https://example/x.zip", 66_000_000, "sha256:abc");
-
     private static ReleaseInfo Release(
-        string tag, bool draft = false, bool pre = false, ReleaseAsset? asset = null) =>
-        new(tag, "https://example/release", "notes", asset ?? Zip, draft, pre);
+        string tag, bool draft = false, bool pre = false) =>
+        new(tag, "https://example/release", "notes", draft, pre);
 
     [Fact]
-    public void ANewerReleaseIsOfferedAndCanBeInstalled()
+    public void ANewerReleaseIsOffered()
     {
         var verdict = UpdateDecision.For("1.1.8", Release("D2RExtractor_v1.1.9"));
 
         verdict.Outcome.ShouldBe(UpdateOutcome.Available);
         verdict.IsAvailable.ShouldBeTrue();
-        verdict.CanInstall.ShouldBeTrue();
         verdict.Version.ToString().ShouldBe("1.1.9");
     }
 
@@ -92,33 +88,5 @@ public class UpdateDecisionTests
     public void NoAnswerFromTheFeedIsUnknown()
     {
         UpdateDecision.For("1.1.8", null).Outcome.ShouldBe(UpdateOutcome.Unknown);
-    }
-
-    /// <summary>
-    /// A release with no zip attached is still worth announcing — it just has to send the person to
-    /// the page rather than offering to install something that is not there.
-    /// </summary>
-    [Fact]
-    public void AReleaseWithNoZipIsAnnouncedButNotInstallable()
-    {
-        var verdict = UpdateDecision.For(
-            "1.1.8", new ReleaseInfo("D2RExtractor_v1.1.9", "https://example/r", "notes", Asset: null));
-
-        verdict.IsAvailable.ShouldBeTrue();
-        verdict.CanInstall.ShouldBeFalse();
-    }
-
-    /// <summary>
-    /// The asset is what the installer downloads and checks, so it has to survive the decision
-    /// intact — a dropped digest would mean installing an unverified file.
-    /// </summary>
-    [Fact]
-    public void TheAssetSurvivesTheDecision()
-    {
-        var verdict = UpdateDecision.For("1.1.8", Release("D2RExtractor_v1.1.9"));
-
-        verdict.Asset.ShouldNotBeNull();
-        verdict.Asset!.Digest.ShouldBe("sha256:abc");
-        verdict.Asset.Size.ShouldBe(66_000_000);
     }
 }

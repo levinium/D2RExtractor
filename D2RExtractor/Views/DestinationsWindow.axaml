@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.DestinationsWindow"
+        Title="Destinations" Width="900" Height="560" MinWidth="760" MinHeight="440" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.status">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.status.done"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></Style>
+    <Style Selector="TextBlock.status.partial"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></Style>
+    <Style Selector="TextBlock.status.queued"><Setter Property="Foreground" Value="{StaticResource AccentBrush}"/></Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16">
+    <TextBlock x:Name="Heading" Classes="heading"/>
+    <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,10"
+               Text="Extracted files are written to every enabled destination. The game folder is the only one D2R itself reads in -direct mode; extra destinations are for mods folders, manual patching, or keeping a separate copy. Each one keeps its own records, so they can be extracted, updated and undone independently."/>
+    <Border x:Name="GameFolderWarning" Grid.Row="2" IsVisible="False" Background="#2A1E1E" BorderBrush="#5A3A3A"
+            BorderThickness="1" CornerRadius="3" Padding="10,6" Margin="0,0,0,10">
+      <TextBlock Foreground="{StaticResource WarningBrush}" FontSize="11" TextWrapping="Wrap"
+                 Text="No enabled destination is the game folder, so D2R will not load any faster and -direct -txt will find nothing. That is fine if you are extracting for a mods folder or for manual patching."/>
+    </Border>
+
+    <Border Grid.Row="3" Classes="panel">
+      <Grid RowDefinitions="Auto,*">
+        <Border Background="{StaticResource Surface2Brush}" Padding="10,6">
+          <Grid ColumnDefinitions="36,*,100,330">
+            <TextBlock Classes="column" Text="On"/>
+            <TextBlock Classes="column" Grid.Column="1" Text="Destination"/>
+            <TextBlock Classes="column" Grid.Column="2" Text="Status"/>
+            <TextBlock Classes="column" Grid.Column="3" Text="Actions"/>
+          </Grid>
+        </Border>
+        <ListBox x:Name="Targets" Grid.Row="1">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:ExtractionTarget">
+              <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                <Grid ColumnDefinitions="36,*,100,330">
+                  <CheckBox IsChecked="{Binding Enabled}" ToolTip.Tip="Include this destination in Extract, Update and Undo"
+                            AutomationProperties.Name="Enabled"/>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="muted" FontSize="10" Text="{Binding FolderPath}" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding FolderPath}"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Classes="status" Classes.done="{Binding IsExtracted}"
+                             Classes.partial="{Binding IsPartiallyExtracted}" Text="{Binding StatusText}"/>
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Button Classes="primary" Content="Extract" IsVisible="{Binding !HasManifest}" MinWidth="72" Click="Apply_Click"
+                            ToolTip.Tip="Extract to this destination only"/>
+                    <Button Classes="primary" Content="Update" IsVisible="{Binding HasManifest}" MinWidth="72" Click="Apply_Click"
+                            ToolTip.Tip="Update this destination only"/>
+                    <Button Content="Changes" Click="Changes_Click" ToolTip.Tip="What the last run added, replaced and removed here"/>
+                    <Button Classes="danger" Content="Undo" IsEnabled="{Binding HasManifest}" Click="Undo_Click"
+                            ToolTip.Tip="Delete the files extracted to this destination"/>
+                    <Button Content="Remove" Click="Remove_Click" ToolTip.Tip="Stop managing this destination. Does not delete files."/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,12,0,0">
+      <Button Content="Add destination" Click="Add_Click"/>
+      <Button Grid.Column="1" Content="Rename selected" Click="Rename_Click"/>
+      <TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 Text="Removing a destination never deletes files. Use Undo for that."/>
+      <Button Grid.Column="3" Content="Close" MinWidth="88" IsCancel="True" Click="Close_Click"/>
+    </Grid>
+  </Grid>
+</Window>
