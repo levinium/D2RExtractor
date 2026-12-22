@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.1.8</Version>
+    <Version>2.0.0</Version>
     <AssemblyName>D2RExtractor.Cli</AssemblyName>
     <RootNamespace>D2RExtractor.Cli</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <!--
-    Battle.net installs need the native CascLib beside the executable, the same way the WPF app
+    Battle.net installs need the native CascLib beside the executable, the same way the app
     and CascDiagnostic bundle it. Windows only: elsewhere the loader resolves libcasc.so instead
     (see the DllImportResolver in Native/CascLib.cs), and a Windows DLL in a Linux build would
     only cause confusion.

@@ -1,0 +1,156 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.MainWindow"
+        x:DataType="app:MainModel"
+        Title="D2R File Extractor"
+        Width="960" Height="700" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="TextBlock.status">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.status.done"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></Style>
+    <Style Selector="TextBlock.status.partial"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></Style>
+    <Style Selector="TextBlock.status.queued"><Setter Property="Foreground" Value="{StaticResource AccentBrush}"/></Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto,190" Margin="14">
+
+    <!-- Header -->
+    <StackPanel Spacing="4" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="D2R File Extractor" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+          <!-- A notice, not an interruption: the background check lights this up and waits. -->
+          <Button x:Name="UpdateNotice" Classes="primary" IsVisible="False" Padding="8,3" Margin="0,0,6,0"
+                  ToolTip.Tip="A newer version is available" Click="UpdateNotice_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ic:SymbolIcon Symbol="ArrowDownload" FontSize="14"/>
+              <TextBlock x:Name="UpdateNoticeText" FontSize="11" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <TextBlock x:Name="VersionLabel" Classes="muted" VerticalAlignment="Center" Margin="0,0,2,0"/>
+          <Button x:Name="SponsorButton" Classes="icon" IsVisible="False" Click="Sponsor_Click"
+                  ToolTip.Tip="Support D2R File Extractor" AutomationProperties.Name="Support D2R File Extractor">
+            <ic:SymbolIcon Symbol="Heart" FontSize="18"/>
+          </Button>
+          <Button x:Name="MenuButton" Classes="icon" ToolTip.Tip="Settings and change log" AutomationProperties.Name="Menu">
+            <ic:SymbolIcon Symbol="Settings" FontSize="18"/>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="Menu_Opening">
+                <!-- Off while something runs, because a run reads these settings as it goes. -->
+                <MenuItem x:Name="SettingsItem" Header="Settings" Click="Settings_Click"/>
+                <MenuItem Header="Change log" Click="ChangeLog_Click"/>
+                <MenuItem x:Name="CheckUpdatesItem" Header="Check for updates" Click="CheckUpdates_Click"/>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <TextBlock Classes="muted" Margin="0,0,0,4" TextWrapping="Wrap"
+                 Text="Unpacks D2R's game archives for faster load times. Add your D2R installation folders below."/>
+      <Border Background="#1E2A1E" BorderBrush="#3A5A3A" BorderThickness="1" CornerRadius="3" Padding="10,6">
+        <TextBlock Classes="muted" TextWrapping="Wrap">
+          <Run Text="After extracting, add "/><Run Text="-direct -txt" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"/><Run Text=" to D2R's launch options. Remove it again after undoing the extraction."/>
+        </TextBlock>
+      </Border>
+      <Border Background="#1E1E2A" BorderBrush="#3A3A5A" BorderThickness="1" CornerRadius="3" Padding="10,6">
+        <TextBlock Classes="muted" TextWrapping="Wrap">
+          <Run Text="After a D2R patch, press "/><Run Text="Update" FontWeight="SemiBold" Foreground="#A9A9E6"/><Run Text=". Only the files the patch changed are rewritten."/>
+        </TextBlock>
+      </Border>
+    </StackPanel>
+
+    <!-- Installations -->
+    <Border Grid.Row="1" Classes="panel">
+      <Grid RowDefinitions="Auto,*">
+        <Border Background="{StaticResource Surface2Brush}" Padding="10,6">
+          <Grid ColumnDefinitions="170,*,150,330">
+            <TextBlock Classes="column" Text="Name"/>
+            <TextBlock Classes="column" Grid.Column="1" Text="Folder"/>
+            <TextBlock Classes="column" Grid.Column="2" Text="Status"/>
+            <TextBlock Classes="column" Grid.Column="3" Text="Actions"/>
+          </Grid>
+        </Border>
+
+        <ListBox x:Name="InstallList" Grid.Row="1" ItemsSource="{Binding Installations}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:D2RInstallation">
+              <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                <Grid ColumnDefinitions="170,*,150,330">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Margin="0,0,8,0" ToolTip.Tip="{Binding FolderPath}"/>
+                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding FolderPath}" VerticalAlignment="Center"
+                             TextTrimming="PathSegmentEllipsis" Margin="0,0,10,0" ToolTip.Tip="{Binding TargetSummary}"/>
+
+                  <TextBlock Grid.Column="2" Classes="status" Margin="0,0,8,0"
+                             Classes.done="{Binding IsExtracted}" Classes.partial="{Binding IsPartiallyExtracted}"
+                             Classes.queued="{Binding IsQueued}"
+                             IsVisible="{Binding IsIdle}" Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}"/>
+                  <StackPanel Grid.Column="2" Spacing="3" Margin="0,0,12,0" VerticalAlignment="Center" IsVisible="{Binding IsExtracting}">
+                    <ProgressBar Value="{Binding Progress}" Maximum="100" IsIndeterminate="{Binding IsEnumerating}"
+                                 Height="7" MinWidth="0" Foreground="{StaticResource AccentBrush}" Background="#3A3A3A"/>
+                    <TextBlock Classes="muted" FontSize="10" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="muted" FontSize="9" FontFamily="{StaticResource MonoFont}" Text="{Binding EnumeratingFile}"
+                               IsVisible="{Binding IsEnumerating}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="primary" MinWidth="80" Content="{Binding PrimaryActionLabel}" IsEnabled="{Binding CanPrimaryAction}"
+                            ToolTip.Tip="{Binding PrimaryActionTooltip}" Click="Primary_Click"/>
+                    <Button Classes="danger" Content="Undo extraction" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
+                    <Button Content="Cancel" IsVisible="{Binding IsBusy}" Click="Cancel_Click"/>
+                    <Button Padding="7,4" IsVisible="{Binding !IsBusy}" Click="Destinations_Click"
+                            ToolTip.Tip="Destinations and last-run changes" AutomationProperties.Name="Destinations">
+                      <ic:SymbolIcon Symbol="FolderOpen" FontSize="16"/>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+          <TextBlock Text="No D2R installations added yet" FontSize="14" HorizontalAlignment="Center"/>
+          <TextBlock Classes="muted" Text="Press “Add installation” below to get started." HorizontalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Toolbar -->
+    <WrapPanel Grid.Row="2" Margin="0,10" ItemSpacing="8" LineSpacing="8">
+      <Button Content="Add installation" Click="Add_Click"/>
+      <Button Content="Remove selected" Click="Remove_Click" Margin="0,0,16,0"/>
+      <Button Classes="primary" Content="Extract all" IsEnabled="{Binding CanExtractAll}" Click="ExtractAll_Click"
+              ToolTip.Tip="Extract every installation that has not been extracted yet"/>
+      <Button Classes="primary" Content="Update all" IsEnabled="{Binding CanUpdateAll}" Click="UpdateAll_Click"
+              ToolTip.Tip="Check every extracted installation and rewrite only what changed"/>
+      <Button Classes="danger" Content="Undo all" IsEnabled="{Binding CanUndoAll}" Click="UndoAll_Click" Margin="0,0,16,0"
+              ToolTip.Tip="Delete the extracted files of every installation"/>
+      <Button Content="Cancel all" IsEnabled="{Binding IsAnyBusy}" Click="CancelAll_Click"
+              ToolTip.Tip="Stop everything that is running or queued"/>
+    </WrapPanel>
+
+    <!-- Log -->
+    <Grid Grid.Row="3" RowDefinitions="Auto,*">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+        <TextBlock Classes="column" Text="Activity log"/>
+        <Button Grid.Column="1" Content="Clear" Padding="8,2" FontSize="11" Click="ClearLog_Click"/>
+      </Grid>
+      <Border Grid.Row="1" Classes="panel">
+        <ScrollViewer x:Name="LogScroll" Padding="10,8">
+          <SelectableTextBlock x:Name="LogText" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

@@ -1,26 +1,37 @@
-# Publish a release when a version tag is pushed.
+# Build a draft release when a version tag is pushed.
 #
-#   git tag D2RExtractor_v1.1.8 && git push origin D2RExtractor_v1.1.8
+#   git tag D2RExtractor_v2.0.0 && git push origin D2RExtractor_v2.0.0
 #
-# The tag pattern is the one this repository has always used, rather than the
-# bare "v1.1.8" other projects use. Changing it would orphan every existing
-# release link, which is a worse trade than an unusual prefix.
+# The tag pattern is the one this repository has always used. Installed copies read the version
+# out of it, and changing it would break every existing release link.
 #
-# Releases are built here rather than on a developer's machine, so the artifact
-# people download is demonstrably the one this repository produced. The workflow
-# logs are public and the tag names the exact commit.
+# Releases are built here rather than on somebody's machine, so what people download is
+# demonstrably what this repository produced.
 name: Release
 
 on:
   push:
     tags: ["D2RExtractor_v*"]
+  # A change to the packaging is tried out before it is needed. This stops short of the release.
+  pull_request:
+    paths: [".github/workflows/release.yml", "publish.ps1", ".config/**", "**/*.csproj"]
 
 permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: windows-latest
+  package:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest }
+          # The oldest one available, because a library built here needs a system at least as new.
+          - { rid: linux-x64, os: ubuntu-22.04 }
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
       - uses: actions/checkout@v7
@@ -29,65 +40,101 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      # Checked rather than trusted: a mismatch would publish one version as a
-      # binary reporting another, and the download page would disagree with the
-      # About box forever after.
-      - name: Check the tag matches the version in the build
-        shell: pwsh
+      # Checked rather than trusted: a mismatch would publish one version as an app that reports
+      # another, and it would offer itself as an update forever.
+      - name: Check the tag matches the version
+        if: github.ref_type == 'tag'
         run: |
-          $csproj = 'D2RExtractor/D2RExtractor.csproj'
-          $version = ([xml](Get-Content $csproj)).Project.PropertyGroup.Version |
+          $version = ([xml](Get-Content D2RExtractor/D2RExtractor.csproj)).Project.PropertyGroup.Version |
                      Where-Object { $_ } | Select-Object -First 1
+          $tag = '${{ github.ref_name }}' -replace '^D2RExtractor_v', ''
+          if ($version -ne $tag) { throw "Tag $tag does not match <Version> $version. Bump the csproj, or retag." }
 
-          $tag = "${{ github.ref_name }}" -replace '^D2RExtractor_v?', ''
+      # No Linux distribution packages CascLib, so the AppImage carries its own copy. Pinned to a
+      # commit, so the same tag always builds the same thing. Its own zlib is used rather than the
+      # system's, so it needs nothing else at run time.
+      - name: Build CascLib
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          git init -q casclib && cd casclib
+          git fetch -q --depth 1 https://github.com/ladislav-zezula/CascLib.git 52f2edcfad3bf8ba5d88154ae6a1b79348fbe779
+          git checkout -q FETCH_HEAD
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCASC_BUILD_SHARED_LIB=ON \
+            -DCMAKE_DISABLE_FIND_PACKAGE_ZLIB=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build -j"$(nproc)"
+          cp -L build/libcasc.so ../D2RExtractor/Tools/libcasc.so
+          ldd ../D2RExtractor/Tools/libcasc.so
 
-          if ($version -ne $tag) {
-            throw "Tag $tag does not match <Version> $version. Bump the csproj, or retag."
-          }
+      # The version before this one, to make a small update from. The first release has none.
+      - name: Previous version
+        continue-on-error: true
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl https://github.com/${{ github.repository }} --channel ${{ matrix.rid }} --token ${{ github.token }} -o previous
 
-          Write-Host "Version $version matches the tag."
-
-      # CascLib.dll is committed to the repository, so the build is reproducible
-      # here. publish.ps1 fails loudly if it ever goes missing, because its
-      # absence is a Condition in the csproj rather than an error - a publish
-      # without it succeeds and ships an app that cannot open a Battle.net
-      # install.
-      #
-      # SponsorUrl comes from a repository variable, so the official release
-      # carries the support button and a fork building from this same workflow
-      # does not. Unset, the button does not render at all.
+      # SPONSOR_URL is a repository variable, so official releases carry the heart button and a
+      # fork building from this same workflow does not.
       - name: Publish
-        shell: pwsh
-        run: |
-          $sponsor = "${{ vars.SPONSOR_URL }}"
+        env:
+          SPONSOR_URL: ${{ vars.SPONSOR_URL }}
+        run: ./publish.ps1 -Runtime ${{ matrix.rid }} -Previous previous -SponsorUrl $env:SPONSOR_URL
 
-          if ($sponsor) {
-            ./publish.ps1 -SponsorUrl $sponsor
+      # The package as people get it: does it open its window, and can it load CascLib?
+      - name: Start the package
+        run: |
+          $env:D2REXTRACTOR_DATA = Join-Path $env:RUNNER_TEMP 'data'
+          if ($IsLinux) {
+            sudo apt-get install -y xvfb libfontconfig1 | Out-Null
+            $app = (Resolve-Path dist/D2RExtractor-linux-x64.AppImage).Path
+            chmod +x $app
+            $env:APPIMAGE_EXTRACT_AND_RUN = '1'
+            $process = Start-Process xvfb-run -ArgumentList '-a', $app -PassThru
           } else {
-            ./publish.ps1
+            Expand-Archive dist/D2RExtractor-win-x64-Portable.zip "$env:RUNNER_TEMP/app"
+            $process = Start-Process "$env:RUNNER_TEMP/app/current/D2RExtractor.exe" -PassThru
           }
+          $log = Join-Path $env:D2REXTRACTOR_DATA 'session.log'
+          for ($i = 0; $i -lt 60 -and -not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'ready' -Quiet)); $i++) { Start-Sleep 1 }
+          Start-Sleep 3
+          Get-Content $log
+          if (-not (Select-String -Path $log -Pattern 'D2R Extractor ready' -Quiet)) { throw 'The app did not start.' }
+          if (Select-String -Path $log -Pattern 'CascLib was not found|CRASH' -Quiet) { throw 'The app started, but not cleanly.' }
+          if ($process.HasExited) { throw "The app closed by itself (exit $($process.ExitCode))." }
+          if ($IsLinux) { pkill -f D2RExtractor; exit 0 } else { $process.Kill() }
 
-      # The binary is not code-signed, so a checksum published beside it is the
-      # one thing that lets a cautious person confirm they got the file this
-      # workflow built.
-      - name: Checksum
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem dist -Filter '*.zip' | Select-Object -First 1
-          if (-not $zip) { throw 'publish.ps1 produced no zip.' }
-
-          $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
-          "$hash  $($zip.Name)" | Out-File -FilePath "$($zip.FullName).sha256" -Encoding ascii
-
-          Write-Host "$($zip.Name)  SHA256: $hash"
-
-      # A draft, so the artifacts can be looked at before anybody can download
-      # them. Publishing is a second, separate, deliberate action.
-      - name: Create the release
-        uses: softprops/action-gh-release@v3
+      - uses: actions/upload-artifact@v4
         with:
-          draft: true
-          generate_release_notes: true
-          files: |
-            dist/*.zip
-            dist/*.sha256
+          name: ${{ matrix.rid }}
+          path: dist/*
+
+  # A draft, so everything can be looked at before anybody can download it. Nothing sees it until
+  # it is published by hand: not the download page, and not the installed copies.
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # The notes are this version's section of CHANGELOG.md, because installed copies show them
+      # to people deciding whether to update.
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#D2RExtractor_v}"
+          awk -v v="$version" '/^## /{ if (found) exit; if ($2 == v) { found = 1; next } } found' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md has no section for ${version}." >&2; exit 1; }
+
+          # 1.1.8 and older install the first .zip they find, so there must be exactly one.
+          [ "$(ls dist/*.zip | wc -l)" = 1 ] || { ls dist; echo "A release needs exactly one .zip." >&2; exit 1; }
+
+          (cd dist && sha256sum *.exe *.zip *.AppImage > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "D2RExtractor v${version}" --notes-file notes.md dist/*

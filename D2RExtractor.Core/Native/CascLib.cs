@@ -385,7 +385,9 @@ internal static class CascLib
         if (OperatingSystem.IsWindows())
             return File.Exists(Path.Combine(AppContext.BaseDirectory, DllName));
 
-        if (NativeLibrary.TryLoad(UnixLibraryName, out IntPtr handle))
+        // The overload that takes an assembly also looks beside the app, as the resolver above does.
+        // The one-argument form asks only the system loader, and would call a bundled copy missing.
+        if (NativeLibrary.TryLoad(UnixLibraryName, typeof(CascLib).Assembly, null, out IntPtr handle))
         {
             NativeLibrary.Free(handle);
             return true;

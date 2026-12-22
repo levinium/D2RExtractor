@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.ChangesWindow"
+        Title="Last run" Width="820" Height="560" MinWidth="600" MinHeight="400" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.kind">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.kind.added"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></Style>
+    <Style Selector="TextBlock.kind.removed"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/></Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16">
+    <TextBlock x:Name="Heading" Classes="heading"/>
+    <TextBlock x:Name="Summary" Grid.Row="1" TextWrapping="Wrap" Margin="0,6,0,10"/>
+    <Grid x:Name="Filters" Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="16" Margin="0,0,0,8">
+      <CheckBox x:Name="ShowAdded" Content="Added" IsChecked="True" Foreground="{StaticResource SuccessBrush}" IsCheckedChanged="Filter_Changed"/>
+      <CheckBox x:Name="ShowReplaced" Grid.Column="1" Content="Replaced" IsChecked="True" Foreground="{StaticResource WarningBrush}" IsCheckedChanged="Filter_Changed"/>
+      <CheckBox x:Name="ShowRemoved" Grid.Column="2" Content="Removed" IsChecked="True" Foreground="{StaticResource DangerBrush}" IsCheckedChanged="Filter_Changed"/>
+      <TextBox x:Name="Search" Grid.Column="3" PlaceholderText="Filter by path" TextChanged="Filter_Changed"/>
+    </Grid>
+    <Border Grid.Row="3" Classes="panel">
+      <Panel>
+        <TextBlock x:Name="Empty" IsVisible="False" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" MaxWidth="520"
+                   TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ListBox x:Name="Files">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="v:ChangeRow">
+              <Grid ColumnDefinitions="80,*,90" Margin="10,3">
+                <TextBlock Classes="kind" Classes.added="{Binding IsAdded}" Classes.removed="{Binding IsRemoved}" Text="{Binding Label}"/>
+                <TextBlock Grid.Column="1" Text="{Binding RelPath}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding RelPath}"/>
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding SizeLabel}" HorizontalAlignment="Right"/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Border>
+    <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,12,0,0">
+      <TextBlock x:Name="Count" Classes="muted" VerticalAlignment="Center"/>
+      <Button x:Name="ExportButton" Grid.Column="1" Content="Save as text file…" Click="Export_Click"/>
+      <Button Grid.Column="2" Content="Close" MinWidth="88" IsCancel="True" Click="Close_Click"/>
+    </Grid>
+  </Grid>
+</Window>

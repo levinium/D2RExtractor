@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.SettingsWindow"
+        Title="Settings" Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="18" Spacing="12">
+    <TextBlock Classes="heading" Text="Settings"/>
+    <Border Classes="panel" Padding="16,14">
+      <StackPanel>
+        <CheckBox x:Name="International">
+          <TextBlock Text="Extract international files (dubbed audio and localized text)" TextWrapping="Wrap"/>
+        </CheckBox>
+        <StackPanel IsVisible="{Binding #International.IsChecked}" Margin="28,8,0,0" Spacing="4">
+          <ComboBox x:Name="Language" MinWidth="240" AutomationProperties.Name="Language"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Replaces the base English audio and text with this language's files."/>
+        </StackPanel>
+
+        <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,14"/>
+        <CheckBox x:Name="Verify">
+          <TextBlock Text="Verify extracted file contents during Update" TextWrapping="Wrap"/>
+        </CheckBox>
+        <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,2,0,0"
+                   Text="Checksums every extracted file instead of comparing sizes. Catches files damaged or edited outside the app, but takes several extra minutes. Still writes only the files that differ."/>
+
+        <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,14"/>
+        <CheckBox x:Name="Updates">
+          <TextBlock Text="Check for updates automatically" TextWrapping="Wrap"/>
+        </CheckBox>
+        <TextBlock Classes="muted" TextWrapping="Wrap" Margin="28,2,0,0"
+                   Text="Looks once a day for a newer release and shows a notice if there is one. The check sends no information about you, this machine or your game folders."/>
+      </StackPanel>
+    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Classes="primary" Content="Save" MinWidth="88" IsDefault="True" Click="Save_Click"/>
+      <Button Content="Cancel" MinWidth="88" IsCancel="True" Click="Cancel_Click"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

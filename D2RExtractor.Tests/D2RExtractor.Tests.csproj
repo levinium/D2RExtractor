@@ -1,12 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!--
-      net8.0, not net8.0-windows: the types under test now live in D2RExtractor.Core,
-      a plain library. This is the split the previous comment here said would be worth
-      doing "the day anything here needs to run on a machine without WPF" - the Linux
-      CLI is that day, and the tests get to run there too.
-    -->
     <TargetFramework>net8.0</TargetFramework>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
@@ -22,10 +16,13 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\D2RExtractor.Core\D2RExtractor.Core.csproj" />
+    <ProjectReference Include="..\D2RExtractor\D2RExtractor.csproj" />
   </ItemGroup>
 
 </Project>

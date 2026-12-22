@@ -3,7 +3,7 @@ using System.Text;
 namespace D2RExtractor.Services.Updates;
 
 /// <summary>
-/// Turns a release body into something worth reading in a WPF TextBlock.
+/// Turns a release body into something worth reading in a plain text block.
 /// <para>
 /// GitHub release notes are Markdown, and the dialog shows them as plain text.
 /// Left alone, the first line of this project's own notes reads

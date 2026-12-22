@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.TextPromptWindow"
+        Width="420" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="20,16" Spacing="8">
+    <TextBlock x:Name="Prompt"/>
+    <TextBox x:Name="Value"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+      <Button Classes="primary" Content="OK" MinWidth="88" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Cancel" MinWidth="88" IsCancel="True" Click="Cancel_Click"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

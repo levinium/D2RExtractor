@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:app="using:D2RExtractor"
+        xmlns:v="using:D2RExtractor.Views"
+        xmlns:m="using:D2RExtractor.Models"
+        x:Class="D2RExtractor.Views.SponsorWindow"
+        Title="Support D2R File Extractor" Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24,20" Spacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <ic:SymbolIcon Symbol="Heart" FontSize="22" Foreground="{StaticResource AccentBrush}"/>
+      <TextBlock Classes="heading" Text="Support D2R File Extractor"/>
+    </StackPanel>
+    <TextBlock TextWrapping="Wrap" Text="D2R File Extractor is free and open source. There is no paid version, nothing is held back, and this is the only place it asks."/>
+    <TextBlock TextWrapping="Wrap" Text="If it has saved you some loading screens, you can put something toward keeping it working after the next patch."/>
+    <WrapPanel x:Name="Amounts" ItemSpacing="8" LineSpacing="8"/>
+    <TextBox x:Name="Other" Width="140" HorizontalAlignment="Left" IsVisible="False" PlaceholderText="Amount" TextChanged="Other_TextChanged"/>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="GoButton" Classes="primary" MinWidth="150" Click="Go_Click"/>
+      <Button Content="Not now" IsCancel="True" Click="Close_Click"/>
+    </StackPanel>
+    <TextBlock Classes="muted" TextWrapping="Wrap" Text="Opens your browser. D2R File Extractor never sees your payment details."/>
+  </StackPanel>
+</Window>

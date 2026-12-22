@@ -16,12 +16,11 @@ public static class ManifestService
     // App settings (list of managed installations)
     // -----------------------------------------------------------------------
 
-    private static readonly string SettingsDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "D2RExtractor");
+    private static string SettingsDir => AppPaths.DataDirectory;
 
-    private static readonly string SettingsPath = Path.Combine(SettingsDir, "settings.json");
+    private static string SettingsPath => Path.Combine(SettingsDir, "settings.json");
 
-    private static readonly string PreferencesPath = Path.Combine(SettingsDir, "preferences.json");
+    private static string PreferencesPath => Path.Combine(SettingsDir, "preferences.json");
 
     /// <summary>Loads the saved list of D2R installations. Returns an empty list if none saved yet.</summary>
     public static List<D2RInstallation> LoadInstallations()
